@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Payment | AI Stylist</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Outfit', sans-serif;
+            color: white;
+            overflow-x: hidden;
+            background-color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Aurora Animated Background */
+        .aurora-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: #0f172a;
+            overflow: hidden;
+        }
+
+        .aurora-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .aurora-blob-1 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, #4f46e5, transparent);
+            top: -10%;
+            left: -10%;
+            animation-delay: 0s;
+        }
+
+        .aurora-blob-2 {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, #c026d3, transparent);
+            bottom: -15%;
+            right: -15%;
+            animation-delay: -10s;
+        }
+
+        .aurora-blob-3 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #4f46e5, transparent);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            33% {
+                transform: translate(30px, -50px) scale(1.1);
+            }
+
+            66% {
+                transform: translate(-20px, 20px) scale(0.9);
+            }
+        }
+
+        /* Glass Card Container */
+        .payment-container {
+            max-width: 550px;
+            width: 90%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            padding: 3rem 2.5rem;
+        }
+
+        /* Gradient Headline */
+        .payment-title {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffffff, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        /* Amount Display - Glowing Pill */
+        .amount-pill {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 50px;
+            padding: 1.5rem 2rem;
+            margin: 1.5rem 0;
+            text-align: center;
+        }
+
+        .amount-label {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .amount {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .test-label {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        /* QR Code Container */
+        .qr-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 16px;
+            margin: 2rem 0;
+            text-align: center;
+        }
+
+        .qr-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .upi-id {
+            font-family: 'Courier New', monospace;
+            background: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            display: inline-block;
+            margin-top: 1.5rem;
+            font-weight: 600;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .qr-instruction {
+            color: #64748b;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        /* Status Messages */
+        .status-message {
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin: 1.5rem 0;
+            display: none;
+            text-align: center;
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.1);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        /* Spinner */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid #6366f1;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Buttons */
+        .button-group {
+            margin-top: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: white;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.7);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .glass-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .payment-title {
+                font-size: 1.5rem;
+            }
+
+            .amount {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Aurora Animated Background -->
+    <div class="aurora-bg">
+        <div class="aurora-blob aurora-blob-1"></div>
+        <div class="aurora-blob aurora-blob-2"></div>
+        <div class="aurora-blob aurora-blob-3"></div>
+    </div>
+
+    <div class="payment-container">
+        <div class="glass-card">
+            <h1 class="payment-title">Complete Payment</h1>
+
+            <!-- Amount Display -->
+            <div class="amount-pill">
+                <div class="amount-label">Amount to Pay</div>
+                <div class="amount">₹500</div>
+            </div>
+
+            <!-- QR Code Section -->
+            <div class="qr-container">
+                <img src="images/new_qr.png" alt="UPI QR Code">
+                <div class="upi-id">demo.payment@upi</div>
+                <p class="qr-instruction">Scan to pay with any UPI app</p>
+            </div>
+
+            <!-- Status Messages -->
+            <div class="status-message status-pending" id="pending-message">
+                <div class="spinner" id="spinner"></div>
+                <p style="font-weight: 600;">⏳ Waiting for payment confirmation...</p>
+                <p style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8;">Please complete the payment using any
+                    UPI app</p>
+            </div>
+
+            <div class="status-message status-success" id="success-message">
+                <p style="font-size: 2rem; margin-bottom: 0.5rem;">✅</p>
+                <p style="font-weight: 600; font-size: 1.1rem;">Payment Successful!</p>
+                <p style="font-size: 0.9rem; margin-top: 0.5rem; opacity: 0.8;">Your booking is confirmed</p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="button-group">
+                <button onclick="checkPayment()" class="btn btn-primary" id="check-btn">
+                    I've Paid - Verify Payment
+                </button>
+                <button onclick="cancelPayment()" class="btn btn-secondary">
+                    Cancel Payment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const sessionId = urlParams.get('session') || 'test_session';
+        const bookingId = urlParams.get('booking') || null;
+        let checkInterval = null;
+
+        async function checkPayment() {
+            const checkBtn = document.getElementById('check-btn');
+            checkBtn.disabled = true;
+            checkBtn.textContent = "Processing...";
+
+            try {
+                // Auto-confirm the payment
+                await fetch('/api/payment/confirm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId })
+                });
+
+                // Immediate redirect to success page
+                window.location.href = '/payment-success.html';
+
+            } catch (error) {
+                console.error('Payment check error:', error);
+                alert('Error processing payment. Please try again.');
+                checkBtn.disabled = false;
+                checkBtn.textContent = "I've Paid - Verify Payment";
+            }
+        }
+
+        function cancelPayment() {
+            if (checkInterval) {
+                clearInterval(checkInterval);
+            }
+            window.location.href = '/chat.html?payment=cancelled';
+        }
+    </script>
+</body>
+
+</html>

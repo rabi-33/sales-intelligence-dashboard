@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat with Aria | AI Stylist</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Courier+New&display=swap"
+        rel="stylesheet">
+
+    <!-- Vanta.js Imports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.rings.min.js"></script>
+    <!-- Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Outfit', sans-serif;
+            color: white;
+            overflow-x: hidden;
+            background-color: #000000;
+            /* Pitch Black Fallback */
+        }
+
+        #vanta-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .chat-container {
+            max-width: 1000px;
+            margin: 40px auto;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 1;
+        }
+
+        .chat-window {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            overflow: hidden;
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .chat-header {
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .info .name {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .info .status {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .message {
+            max-width: 75%;
+            padding: 1rem 1.5rem;
+            border-radius: 1.5rem;
+            line-height: 1.6;
+            font-size: 1rem;
+            animation: fadeIn 0.3s ease;
+            position: relative;
+        }
+
+        .message.bot {
+            background: rgba(255, 255, 255, 0.05);
+            align-self: flex-start;
+            border-bottom-left-radius: 0.2rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .message.user {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 0.2rem;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .message.user img {
+            max-width: 100%;
+            border-radius: 12px;
+            display: block;
+        }
+
+        /* --- FLOATING VOLUMETRIC HOLOGRAPHIC SCANNER CSS --- */
+        #holo-deck {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 9999;
+            display: none;
+            /* Hidden by default */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        #holo-deck.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Binary Rain Canvas */
+        #binary-rain {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.3;
+        }
+
+        /* Side Shapes */
+        .holo-side-shapes {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 150px;
+            height: 400px;
+            background: repeating-linear-gradient(transparent, transparent 10px, rgba(0, 255, 255, 0.1) 10px, rgba(0, 255, 255, 0.1) 12px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            z-index: 1;
+        }
+
+        .holo-side-shapes.left {
+            left: 50px;
+            border-right: none;
+        }
+
+        .holo-side-shapes.right {
+            right: 50px;
+            border-left: none;
+        }
+
+        /* Transparent Stage */
+        .holo-stage {
+            position: relative;
+            height: 500px;
+            width: 400px;
+            perspective: 1000px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            margin-bottom: 2rem;
+            background: transparent;
+            /* No Box */
+            border: none;
+            box-shadow: none;
+            z-index: 2;
+        }
+
+        .holo-emitter-base {
+            position: absolute;
+            bottom: 0;
+            width: 250px;
+            height: 50px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #00ffff, transparent);
+            box-shadow: 0 0 50px #00ffff, inset 0 0 30px #00ffff;
+            /* Brighter */
+            z-index: 1;
+            animation: pulse-base 2s infinite;
+        }
+
+        .holo-light-beams {
+            position: absolute;
+            bottom: 25px;
+            width: 300px;
+            height: 400px;
+            background: linear-gradient(to top, rgba(0, 255, 255, 0.15), transparent 80%);
+            clip-path: polygon(20% 100%, 80% 100%, 100% 0, 0 0);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .holo-spinner {
+            position: absolute;
+            bottom: 120px;
+            /* Adjusted for Neural Core */
+            width: 300px;
+            height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform-style: preserve-3d;
+            z-index: 2;
+        }
+
+        /* --- 3D NEURAL CORE CSS --- */
+        .neural-core {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            transform-style: preserve-3d;
+        }
+
+        .ring {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            border-top: 2px solid #00ffff;
+            border-bottom: 2px solid #00ffff;
+            box-shadow: 0 0 15px #00ffff, inset 0 0 10px #00ffff;
+        }
+
+        .ring-1 {
+            animation: spinX 2s linear infinite;
+        }
+
+        .ring-2 {
+            animation: spinY 3s linear infinite;
+        }
+
+        .ring-3 {
+            animation: spinZ 4s linear infinite;
+        }
+
+        .core-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: white;
+            box-shadow: 0 0 40px cyan, 0 0 80px white;
+            /* Intense glow */
+        }
+
+        @keyframes spinX {
+            0% {
+                transform: rotateX(0deg);
+            }
+
+            100% {
+                transform: rotateX(360deg);
+            }
+        }
+
+        @keyframes spinY {
+            0% {
+                transform: rotateY(0deg);
+            }
+
+            100% {
+                transform: rotateY(360deg);
+            }
+        }
+
+        @keyframes spinZ {
+            0% {
+                transform: rotateZ(0deg);
+            }
+
+            100% {
+                transform: rotateZ(360deg);
+            }
+        }
+
+        .holo-data {
+            font-family: 'Courier New', monospace;
+            color: cyan;
+            text-align: center;
+            font-size: 1.2rem;
+            text-shadow: 0 0 10px cyan;
+            z-index: 2;
+        }
+
+        #scan-text {
+            font-weight: bold;
+            font-size: 1.4rem;
+            display: block;
+            margin-top: 0.5rem;
+            animation: blink 1s infinite;
+        }
+
+        /* Flash Effect */
+        .flash-effect {
+            animation: flash 0.5s;
+        }
+
+        @keyframes flash {
+            0% {
+                background: rgba(0, 0, 0, 0.95);
+            }
+
+            50% {
+                background: rgba(0, 255, 255, 0.4);
+            }
+
+            100% {
+                background: rgba(0, 0, 0, 0.95);
+            }
+        }
+
+        @keyframes pulse-base {
+
+            0%,
+            100% {
+                opacity: 0.8;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.1);
+            }
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .chat-input-area {
+            padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 1.5rem;
+            border-radius: 50px;
+            color: white;
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .chat-input:focus {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #6366f1;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+        }
+
+        .send-btn,
+        .upload-btn {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .upload-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+        }
+
+        .send-btn:hover,
+        .upload-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .upload-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 0 2rem 1rem;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .bot-buttons {
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            margin-top: 0.5rem;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: inherit;
+        }
+
+        .home-link {
+            text-decoration: none;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        .home-link:hover {
+            color: white;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Scanning Grid Effect for Chat Image */
+        .scanning-grid {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .scanning-grid::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(0, 255, 255, 0.2) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.2) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+            border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="vanta-bg"></div>
+
+    <!-- FLOATING VOLUMETRIC HOLOGRAPHIC DECK -->
+    <div id="holo-deck">
+        <canvas id="binary-rain"></canvas>
+        <div class="holo-side-shapes left"></div>
+        <div class="holo-side-shapes right"></div>
+
+        <div class="holo-stage">
+            <div class="holo-emitter-base"></div>
+            <div class="holo-light-beams"></div>
+            <div class="holo-spinner">
+                <!-- 3D NEURAL CORE -->
+                <div class="neural-core">
+                    <div class="ring ring-1"></div>
+                    <div class="ring ring-2"></div>
+                    <div class="ring ring-3"></div>
+                    <div class="core-center"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="holo-data">
+            NEURO-MAPPING ACTIVE...<br>
+            <span id="scan-text">CALCULATING VOLUMETRIC DATA</span>
+        </div>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-window">
+            <div class="chat-header">
+                <div class="header-left">
+                    <div class="avatar">🤖</div>
+                    <div class="info">
+                        <div class="name">Aria</div>
+                        <div class="status">AI Style Consultant</div>
+                    </div>
+                </div>
+                <a href="/" class="home-link">Back to Home</a>
+            </div>
+
+            <div class="chat-messages" id="chat-messages">
+                <!-- Messages will load here -->
+            </div>
+
+            <div class="typing-indicator" id="typing-indicator">
+                Aria is typing...
+            </div>
+
+            <form class="chat-input-area" id="chat-form">
+                <input type="file" id="image-input" accept="image/*" style="display: none;">
+                <button type="button" class="upload-btn" id="upload-btn" title="Upload Photo for Analysis">
+                    📷
+                </button>
+                <input type="text" class="chat-input" placeholder="Type your message..." id="message-input"
+                    autocomplete="off">
+                <button type="submit" class="send-btn">➤</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            VANTA.RINGS({
+                el: "#vanta-bg",
+                mouseControls: true,
+                touchControls: true,
+                gyroControls: false,
+                minHeight: 200.00,
+                minWidth: 200.00,
+                scale: 0.50,
+                scaleMobile: 1.00,
+                backgroundColor: 0x000000, /* Full Pitch Black */
+                color: 0xa5b4fc,       /* Soft Purple Rings */
+                backgroundAlpha: 1.0
+            });
+        });
+
+        const chatMessages = document.getElementById('chat-messages');
+        const messageInput = document.getElementById('message-input');
+        const chatForm = document.getElementById('chat-form');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const uploadBtn = document.getElementById('upload-btn');
+        const imageInput = document.getElementById('image-input');
+        const sessionId = 'user_' + Date.now();
+
+        // Hologram Elements
+        const holoDeck = document.getElementById('holo-deck');
+        const scanText = document.getElementById('scan-text');
+        const binaryCanvas = document.getElementById('binary-rain');
+        const ctx = binaryCanvas.getContext('2d');
+        let rainInterval;
+
+        // Binary Rain Effect
+        function startRain() {
+            binaryCanvas.width = window.innerWidth;
+            binaryCanvas.height = window.innerHeight;
+            const binary = "01";
+            const fontSize = 14;
+            const columns = binaryCanvas.width / fontSize;
+            const drops = [];
+            for (let x = 0; x < columns; x++) drops[x] = 1;
+
+            if (rainInterval) clearInterval(rainInterval);
+
+            rainInterval = setInterval(() => {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+                ctx.fillRect(0, 0, binaryCanvas.width, binaryCanvas.height);
+                ctx.fillStyle = "#0F0"; // Green/Cyan Matrix Color
+                ctx.font = fontSize + "px monospace";
+
+                for (let i = 0; i < drops.length; i++) {
+                    const text = binary.charAt(Math.floor(Math.random() * binary.length));
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    if (drops[i] * fontSize > binaryCanvas.height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+            }, 33);
+        }
+
+        function stopRain() {
+            clearInterval(rainInterval);
+        }
+
+        function addMessage(text, sender) {
+            // Parse Markdown Bold (**text**)
+            const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+            const div = document.createElement('div');
+            div.className = `message ${sender}`;
+            div.innerHTML = formattedText;
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Function to display uploaded image in chat (static)
+        function addImageMessage(imageSrc) {
+            const div = document.createElement('div');
+            div.className = 'message user scanning-grid';
+            div.style.padding = '0';
+            div.style.background = 'transparent';
+            div.style.boxShadow = 'none';
+
+            div.innerHTML = `<img src="${imageSrc}" alt="User Upload" style="max-width: 200px; border-radius: 12px; border: 2px solid cyan; box-shadow: 0 0 15px rgba(0,255,255,0.3);">`;
+
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addButtons(buttons, paymentLink = null) {
+            if (!buttons || buttons.length === 0) return;
+
+            const buttonContainer = document.createElement('div');
+            buttonContainer.className = 'message bot-buttons';
+            buttonContainer.style.background = 'transparent';
+            buttonContainer.style.padding = '0';
+
+            buttons.forEach(label => {
+                const btn = document.createElement('button');
+                btn.textContent = label;
+                btn.className = 'btn-secondary';
+
+                if (paymentLink && (label.includes('Pay') || label.includes('Link'))) {
+                    btn.onclick = () => window.location.href = paymentLink;
+                    btn.className = 'btn-primary'; // Highlight payment button
+                    btn.style.background = 'var(--primary)';
+                    btn.style.border = 'none';
+                } else {
+                    btn.onclick = () => sendMessage(label);
+                }
+
+                buttonContainer.appendChild(btn);
+            });
+
+            chatMessages.appendChild(buttonContainer);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function sendMessage(text) {
+            addMessage(text, 'user');
+            messageInput.value = '';
+            typingIndicator.style.display = 'block';
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, sender: { id: sessionId } })
+                });
+
+                const data = await response.json();
+                typingIndicator.style.display = 'none';
+
+                if (data.text) {
+                    addMessage(data.text, 'bot');
+                }
+
+                if (data.buttons) {
+                    addButtons(data.buttons, data.paymentLink);
+                }
+
+                // Handle Camera Button Visibility
+                if (data.showCamera) {
+                    uploadBtn.style.display = 'block';
+                    uploadBtn.classList.add('pulse-animation');
+                } else {
+                    uploadBtn.style.display = 'none';
+                }
+
+            } catch (error) {
+                typingIndicator.style.display = 'none';
+                addMessage('Sorry, I encountered a network error.', 'bot');
+                console.error('Chat error:', error);
+            }
+        }
+
+        uploadBtn.addEventListener('click', () => imageInput.click());
+
+        imageInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const imgSrc = e.target.result;
+
+                // 1. Show Hologram Deck
+                holoDeck.classList.add('active');
+                startRain();
+                scanText.textContent = "NEURO-MAPPING INITIALIZED...";
+
+                // 2. Play Sound (Simulated)
+                // const audio = new Audio('/sounds/scan.mp3'); audio.play().catch(e => console.log('Audio play failed'));
+
+                // 3. Update Stream Text
+                const texts = ["ANALYZING CRANIUM STRUCTURE...", "MAPPING FACIAL FEATURES...", "SYNTHESIZING STYLE PROFILE..."];
+                let i = 0;
+
+                const interval = setInterval(() => {
+                    if (i < texts.length) {
+                        scanText.textContent = texts[i];
+                        i++;
+                    }
+                }, 1500);
+
+                // 4. Wait 5 Seconds then Reveal
+                setTimeout(() => {
+                    clearInterval(interval);
+                    holoDeck.classList.add('flash-effect');
+                    scanText.textContent = "SCAN COMPLETE";
+
+                    setTimeout(() => {
+                        holoDeck.classList.remove('flash-effect');
+                        holoDeck.classList.remove('active');
+                        stopRain();
+                        // Show static image in chat now
+                        addImageMessage(imgSrc);
+                    }, 500);
+                }, 4500); // Trigger flash slightly before 5s
+            };
+            reader.readAsDataURL(file);
+
+            uploadBtn.style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                // CRITICAL FIX: Append sessionId BEFORE image so multer processes it first
+                formData.append('sessionId', sessionId);
+                formData.append('image', file);
+
+                // Ensure we wait at least 5 seconds total
+                const minWaitPromise = new Promise(resolve => setTimeout(resolve, 5000));
+
+                const fetchPromise = fetch('/api/analyze-look', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const [_, response] = await Promise.all([minWaitPromise, fetchPromise]);
+                const data = await response.json();
+
+                if (data.success && data.botResponse) {
+                    addMessage(data.botResponse.text, 'bot');
+                    addButtons(data.botResponse.buttons, data.botResponse.paymentLink);
+
+                    if (window.confetti) {
+                        confetti({
+                            particleCount: 150,
+                            spread: 80,
+                            origin: { y: 0.6 },
+                            colors: ['#00ffff', '#ffffff', '#6366f1']
+                        });
+                    }
+                } else {
+                    addMessage('Sorry, I couldn\'t analyze the image. Please try again.', 'bot');
+                    uploadBtn.style.display = 'block';
+                }
+
+            } catch (error) {
+                holoDeck.classList.remove('active');
+                stopRain();
+                addMessage('Error analyzing image. Please try again.', 'bot');
+                console.error('Vision error:', error);
+                uploadBtn.style.display = 'block';
+            }
+
+            imageInput.value = '';
+        });
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = messageInput.value.trim();
+            if (text) sendMessage(text);
+        });
+
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch('/api/welcome');
+                const data = await response.json();
+                addMessage(data.text, 'bot');
+                // Parse Markdown Bold (**text**)
+                const formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+                const div = document.createElement('div');
+                div.className = `message ${sender}`;
+                div.innerHTML = formattedText;
+                chatMessages.appendChild(div);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }

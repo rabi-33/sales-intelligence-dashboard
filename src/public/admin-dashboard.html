@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Consulting Bot</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            min-height: 100vh;
+            background-color: #0f172a;
+            position: relative;
+        }
+
+        /* Aurora Animated Background */
+        .aurora-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: #0f172a;
+            overflow: hidden;
+        }
+
+        .aurora-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.4;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .aurora-blob-1 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, #4f46e5, transparent);
+            top: -10%;
+            left: -10%;
+            animation-delay: 0s;
+        }
+
+        .aurora-blob-2 {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, #c026d3, transparent);
+            bottom: -15%;
+            right: -15%;
+            animation-delay: -10s;
+        }
+
+        .aurora-blob-3 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #4f46e5, transparent);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            33% {
+                transform: translate(30px, -50px) scale(1.1);
+            }
+
+            66% {
+                transform: translate(-20px, 20px) scale(0.9);
+            }
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0.5rem 0;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .bookings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .bookings-table th,
+        .bookings-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .bookings-table th {
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+
+        .status-paid {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .status-confirmed {
+            background: rgba(99, 102, 241, 0.2);
+            color: #6366f1;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Aurora Animated Background -->
+    <div class="aurora-bg">
+        <div class="aurora-blob aurora-blob-1"></div>
+        <div class="aurora-blob aurora-blob-2"></div>
+        <div class="aurora-blob aurora-blob-3"></div>
+    </div>
+
+    <div class="container">
+        <div class="dashboard-header">
+            <div class="logo">
+                <span class="icon">📊</span>
+                <h1>Admin<span class="highlight">Dashboard</span></h1>
+            </div>
+            <button onclick="logout()" class="btn btn-secondary">Logout</button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="total-bookings">0</div>
+                <div class="stat-label">Total Bookings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="total-revenue">₹0</div>
+                <div class="stat-label">Total Revenue</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="pending-payments">0</div>
+                <div class="stat-label">Pending Payments</div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3 style="margin-bottom: 1.5rem;">Recent Bookings</h3>
+            <div style="overflow-x: auto;">
+                <table class="bookings-table">
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Service</th>
+                            <th>Date & Time</th>
+                            <th>Amount</th>
+                            <th>Payment</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookings-body">
+                        <tr>
+                            <td colspan="6" style="text-align: center;">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check auth
+        const token = localStorage.getItem('adminToken');
+        if (!token) {
+            window.location.href = '/admin.html';
+        }
+
+        async function fetchStats() {
+            try {
+                const response = await fetch('/api/admin/stats', {
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+
+                if (response.status === 401) {
+                    logout();
+                    return;
+                }
+
+                const data = await response.json();
+
+                // Update Stats
+                document.getElementById('total-bookings').innerText = data.count;
+                document.getElementById('total-revenue').innerText = '₹' + data.revenue;
+                // Calculate pending from recent or we might need to add it to API if needed globally
+                // For now, let's just show a placeholder or calculate if we had full list
+                // The API returns { revenue, count, recent }
+                // We'll remove pending count for now or set to '-' as it's not in the new API spec
+                document.getElementById('pending-payments').innerText = '-';
+
+                // Update Table
+                const tbody = document.getElementById('bookings-body');
+                tbody.innerHTML = ''; // Clear existing rows
+
+                if (!data.recent || data.recent.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No bookings yet</td></tr>';
+                    return;
+                }
+
+                data.recent.forEach(booking => {
+                    const isPaid = booking.paymentStatus && (
+                        booking.paymentStatus.toLowerCase() === 'paid' ||
+                        booking.paymentStatus.toLowerCase() === 'confirmed' ||
+                        booking.paymentStatus.includes('Pay Later')
+                    );
+
+                    let statusClass = 'status-pending';
+                    if (isPaid) statusClass = 'status-paid';
+                    if (booking.paymentStatus && booking.paymentStatus.includes('Pay Later')) statusClass = 'status-confirmed';
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${booking.customerName || booking.name || 'Guest'}</td>
+                        <td>${booking.service || '-'}</td>
+                        <td>${booking.date || '-'}</td>
+                        <td>₹${booking.amount || 0}</td>
+                        <td><span class="status-badge ${statusClass}">${booking.paymentStatus || 'Pending'}</span></td>
+                        <td><span class="status-badge status-confirmed">Active</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+                document.getElementById('bookings-body').innerHTML = '<tr><td colspan="6" style="text-align: center; color: red;">Error loading data</td></tr>';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('adminToken');
+            window.location.href = '/admin.html';
+        }
+
+        // Run on load
+        window.addEventListener('load', fetchStats);
+        // Auto-refresh every 30 seconds
+        setInterval(fetchStats, 30000);
+    </script>
+</body>
+
+</html>

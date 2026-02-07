@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Confirmation | Admin</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .confirm-container {
+            max-width: 600px;
+            margin: 50px auto;
+        }
+
+        .payment-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .status-pending {
+            color: #f59e0b;
+        }
+
+        .status-paid {
+            color: #10b981;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="background-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+    </div>
+
+    <div class="container confirm-container">
+        <div class="glass-card">
+            <h2>Payment Confirmation (Testing)</h2>
+            <p style="color: #94a3b8; margin-bottom: 2rem;">Manually confirm payments for testing</p>
+
+            <div class="form-group">
+                <label>Session ID</label>
+                <input type="text" id="sessionId" class="form-control" placeholder="pay_xxxxx">
+            </div>
+
+            <button onclick="confirmPayment()" class="btn btn-primary" style="width: 100%;">
+                Confirm Payment
+            </button>
+
+            <div id="result" style="margin-top: 1.5rem; display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        async function confirmPayment() {
+            const sessionId = document.getElementById('sessionId').value.trim();
+            const resultDiv = document.getElementById('result');
+
+            if (!sessionId) {
+                alert('Please enter a session ID');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/payment/confirm', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sessionId })
+                });
+
+                const data = await response.json();
+                resultDiv.style.display = 'block';
+
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <div style="padding: 1rem; background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; border-radius: 0.5rem; color: #10b981;">
+                            ✅ Payment confirmed!<br>
+                            Transaction ID: ${data.transactionId}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div style="padding: 1rem; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; border-radius: 0.5rem; color: #ef4444;">
+                            ❌ ${data.message || 'Confirmation failed'}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.style.display = 'block';
+                resultDiv.innerHTML = `
+                    <div style="padding: 1rem; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; border-radius: 0.5rem; color: #ef4444;">
+                        ❌ Error: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // Auto-fill from URL parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const sessionId = urlParams.get('session');
+        if (sessionId) {
+            document.getElementById('sessionId').value = sessionId;
+        }
+    </script>
+</body>
+
+</html>
